@@ -9,10 +9,10 @@ import {
   ShieldCheck,
   WifiOff,
   HardDrive,
-  History,
   Laptop,
   Terminal,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import Footer from '@/components/Footer';
 import desktopReleases from '@/config/desktopReleases.json';
@@ -57,16 +57,34 @@ function detectClientOS() {
 
 export default function DownloadPage() {
   const [isElectron, setIsElectron] = useState(false);
+  const [appVersion, setAppVersion] = useState(null);
+  const [updateStatus, setUpdateStatus] = useState(null);
   const [detectedOS, setDetectedOS] = useState('win');
 
   useEffect(() => {
-    setIsElectron(Boolean(typeof window !== 'undefined' && window.desktop?.isElectron));
+    const inElectron = Boolean(typeof window !== 'undefined' && window.desktop?.isElectron);
+    setIsElectron(inElectron);
     setDetectedOS(detectClientOS());
+
+    if (inElectron && window.desktop?.updater) {
+      window.desktop.updater.getVersion?.().then((v) => setAppVersion(v)).catch(() => {});
+      const unsub = window.desktop.updater.onStatus?.((payload) => setUpdateStatus(payload));
+      return () => unsub?.();
+    }
   }, []);
 
   const latestRelease = desktopReleases.find((r) => r.latest) || desktopReleases[0];
   const detectedPlatformMeta = PLATFORMS.find((p) => p.key === detectedOS) || PLATFORMS[0];
   const detectedAsset = latestRelease?.platforms?.[detectedOS];
+
+  const handleInAppUpdate = async () => {
+    if (!window.desktop?.updater) return;
+    if (updateStatus?.state === 'downloaded') {
+      window.desktop.updater.install();
+      return;
+    }
+    await window.desktop.updater.check();
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -78,7 +96,9 @@ export default function DownloadPage() {
               <div className="space-y-4 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-black uppercase tracking-[0.2em]">
                   <Monitor className="w-3.5 h-3.5" />
-                  <span>Desktop App &bull; Windows, macOS &amp; Linux</span>
+                  <span>
+                    Desktop App v{latestRelease?.version} &bull; Windows, macOS &amp; Linux
+                  </span>
                 </div>
 
                 <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-tight">
@@ -86,20 +106,46 @@ export default function DownloadPage() {
                 </h1>
 
                 <p className="text-slate-600 font-medium text-base md:text-lg leading-relaxed">
-                  Run your billing counter, inventory, and store operations in a dedicated native desktop app with persistent offline billing.
+                  Run your billing counter, inventory, and store operations in a dedicated native desktop app with persistent offline storage and one-click in-app updates.
                 </p>
 
-                {isElectron && latestRelease && (
+                {isElectron && (
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>You are currently running Vyapar Sathi Desktop (v{latestRelease.version})</span>
+                    <span>
+                      Running Vyapar Sathi Desktop (v{appVersion || latestRelease?.version})
+                    </span>
                   </div>
                 )}
               </div>
 
               {latestRelease && (
                 <div className="flex-shrink-0 w-full md:w-auto flex flex-col items-stretch md:items-end gap-2.5">
-                  {detectedAsset?.available ? (
+                  {isElectron ? (
+                    <button
+                      type="button"
+                      onClick={handleInAppUpdate}
+                      disabled={updateStatus?.state === 'checking' || updateStatus?.state === 'downloading'}
+                      className="btn-primary-yb inline-flex items-center justify-center gap-3 px-8 py-4 text-base md:text-lg font-black shadow-lg shadow-blue-500/15 disabled:opacity-70"
+                    >
+                      <RefreshCw
+                        className={`w-5 h-5 ${
+                          updateStatus?.state === 'checking' || updateStatus?.state === 'downloading'
+                            ? 'animate-spin'
+                            : ''
+                        }`}
+                      />
+                      <span>
+                        {updateStatus?.state === 'downloaded'
+                          ? `Restart & Install v${updateStatus.version}`
+                          : updateStatus?.state === 'downloading'
+                          ? `Downloading Update (${updateStatus.percent ?? 0}%)`
+                          : updateStatus?.state === 'checking'
+                          ? 'Checking for Updates...'
+                          : 'Check & Install Update'}
+                      </span>
+                    </button>
+                  ) : detectedAsset?.available ? (
                     <a
                       href={detectedAsset.downloadUrl}
                       download={detectedAsset.fileName}
@@ -123,8 +169,10 @@ export default function DownloadPage() {
                     </button>
                   )}
                   <p className="text-xs font-bold text-slate-500 text-center md:text-right">
-                    Detected: {detectedPlatformMeta.name} &bull; v{latestRelease.version}
-                    {detectedAsset?.available ? ` • ${detectedAsset.sizeLabel}` : ''}
+                    Latest: v{latestRelease.version} &bull; Detected: {detectedPlatformMeta.name}
+                    {detectedAsset?.available && detectedAsset?.sizeLabel
+                      ? ` • ${detectedAsset.sizeLabel}`
+                      : ''}
                   </p>
                 </div>
               )}
@@ -164,7 +212,7 @@ export default function DownloadPage() {
                                 {platform.name}
                               </h3>
                               <p className="text-[11px] font-semibold text-slate-500">
-                                {platform.ext} installer
+                                {platform.ext} &bull; v{latestRelease.version}
                               </p>
                             </div>
                           </div>
@@ -213,18 +261,18 @@ export default function DownloadPage() {
               <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-start gap-3">
                 <WifiOff className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Offline-Ready Billing</h3>
+                  <h3 className="text-sm font-black text-slate-900">Offline-Ready Storage</h3>
                   <p className="text-xs text-slate-600 mt-1">
-                    Local IndexedDB storage persists across restarts so counter billing keeps working offline.
+                    Device-level local mirror persists across restarts and browser cache clears.
                   </p>
                 </div>
               </div>
               <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-start gap-3">
                 <HardDrive className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Self-Contained Installer</h3>
+                  <h3 className="text-sm font-black text-slate-900">One-Click In-App Updates</h3>
                   <p className="text-xs text-slate-600 mt-1">
-                    No Node.js or extra runtime needed—run the installer and launch directly from your desktop.
+                    New releases download automatically inside the app—just click Restart &amp; Update.
                   </p>
                 </div>
               </div>
@@ -237,81 +285,6 @@ export default function DownloadPage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
-
-          {/* Version History (Version-wise releases across platforms) */}
-          <section className="rounded-[2rem] border border-slate-200 bg-white shadow-sm p-6 md:p-10">
-            <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
-              <div className="flex items-center gap-2.5">
-                <History className="w-5 h-5 text-slate-700" />
-                <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-                  Version History (All Releases)
-                </h2>
-              </div>
-              <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                {desktopReleases.length} {desktopReleases.length === 1 ? 'Release' : 'Releases'}
-              </span>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {desktopReleases.map((release) => (
-                <div
-                  key={release.version}
-                  className="py-5 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-lg font-black text-slate-900">v{release.version}</span>
-                      {release.latest && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-black uppercase tracking-wider">
-                          Latest
-                        </span>
-                      )}
-                      <span className="text-xs font-semibold text-slate-500">
-                        {release.releasedAt}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-600">{release.notes}</p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {PLATFORMS.map((platform) => {
-                      const asset = release.platforms?.[platform.key];
-                      const isCurrent = detectedOS === platform.key;
-
-                      if (!asset?.available) {
-                        return (
-                          <span
-                            key={platform.key}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-bold"
-                          >
-                            {platform.name} {platform.ext} (N/A)
-                          </span>
-                        );
-                      }
-
-                      return (
-                        <a
-                          key={platform.key}
-                          href={asset.downloadUrl}
-                          download={asset.fileName}
-                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-                            isCurrent
-                              ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                              : 'border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white text-slate-800'
-                          }`}
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>
-                            {platform.name} ({platform.ext}) &bull; {asset.sizeLabel}
-                          </span>
-                        </a>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
             </div>
           </section>
 

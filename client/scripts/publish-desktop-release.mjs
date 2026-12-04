@@ -130,11 +130,8 @@ const updatedEntry = {
   platforms,
 };
 
-const filtered = releases
-  .filter((r) => r.version !== version)
-  .map((r) => ({ ...r, latest: false }));
-
-const nextReleases = [updatedEntry, ...filtered];
+// Keep only the latest release on the website
+const nextReleases = [updatedEntry];
 fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
 fs.writeFileSync(manifestPath, JSON.stringify(nextReleases, null, 2) + '\n', 'utf8');
 
