@@ -242,6 +242,7 @@ function isAllowedPopupUrl(rawUrl) {
       hostname === 'localhost' ||
       hostname === '127.0.0.1' ||
       hostname === 'accounts.google.com' ||
+      hostname.endsWith('.google.com') ||
       hostname.endsWith('.firebaseapp.com') ||
       hostname.endsWith('.web.app')
     );
