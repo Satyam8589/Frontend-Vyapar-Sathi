@@ -1,29 +1,29 @@
 [
   {
     "version": "0.1.1",
-    "releasedAt": "2026-12-05",
-    "notes": "Windows, macOS, and Linux desktop release v0.1.1 with custom app icon, startup splash screen, offline read-only mode, and in-app auto-updates.",
+    "releasedAt": "2026-12-04",
+    "notes": "v0.1.1",
     "latest": true,
     "platforms": {
       "win": {
         "available": true,
         "fileName": "Vyapar-Sathi-Setup-0.1.1.exe",
         "downloadUrl": "https://github.com/VyaparSakha/vyaparSakha/releases/download/v0.1.1/Vyapar-Sathi-Setup-0.1.1.exe",
-        "sizeLabel": "Windows .exe",
+        "sizeLabel": "205.6 MB",
         "arch": "Windows 10 / 11 (64-bit)"
       },
       "mac": {
         "available": true,
         "fileName": "Vyapar-Sathi-0.1.1.dmg",
         "downloadUrl": "https://github.com/VyaparSakha/vyaparSakha/releases/download/v0.1.1/Vyapar-Sathi-0.1.1.dmg",
-        "sizeLabel": "macOS .dmg",
+        "sizeLabel": "214.8 MB",
         "arch": "macOS (Universal / Apple Silicon & Intel)"
       },
       "linux": {
         "available": true,
         "fileName": "Vyapar-Sathi-0.1.1.AppImage",
         "downloadUrl": "https://github.com/VyaparSakha/vyaparSakha/releases/download/v0.1.1/Vyapar-Sathi-0.1.1.AppImage",
-        "sizeLabel": "Linux .AppImage",
+        "sizeLabel": "197.0 MB",
         "arch": "Linux (x86_64 AppImage)"
       }
     }
