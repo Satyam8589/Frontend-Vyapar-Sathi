@@ -30,7 +30,7 @@ export default function DesktopUpdateBanner() {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-[60] pointer-events-auto max-w-sm">
+    <div className="fixed bottom-4 right-4 z-[70] pointer-events-auto max-w-sm">
       {status.state === 'available' && (
         <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-700 text-xs font-semibold">
           <Download className="w-4 h-4 text-blue-400 flex-shrink-0" />

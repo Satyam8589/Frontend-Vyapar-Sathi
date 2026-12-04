@@ -290,10 +290,20 @@ export default function DownloadPage() {
 
           {/* Quick Install Note */}
           <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-sm text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p>
-              <strong>Windows SmartScreen note:</strong> If Windows shows &ldquo;Windows protected your PC&rdquo; on an unsigned installer, click{' '}
-              <strong>More info &rarr; Run anyway</strong>.
-            </p>
+            <div className="space-y-1">
+              <p>
+                <strong>Windows:</strong> If SmartScreen warns on an unsigned installer, click{' '}
+                <strong>More info &rarr; Run anyway</strong>.
+              </p>
+              <p>
+                <strong>macOS:</strong> If macOS says the app is damaged/unverified, drag it to{' '}
+                <strong>Applications</strong> and run{' '}
+                <code className="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-xs">
+                  xattr -cr &quot;/Applications/Vyapar Sathi.app&quot;
+                </code>{' '}
+                in Terminal.
+              </p>
+            </div>
             <Link href="/" className="text-amber-900 underline font-bold flex-shrink-0">
               Back to Home
             </Link>
