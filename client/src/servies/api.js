@@ -1,5 +1,11 @@
 import axios from 'axios';
 import { auth } from '@/config/firebase';
+import {
+  buildCacheKey,
+  saveCachedResponse,
+  getCachedResponse,
+  isNetworkOfflineError,
+} from '@/lib/offlineCache';
 
 // Session ID management (legacy — kept for backwards compatibility)
 const SESSION_STORAGE_KEY = 'copilot_session_id';
@@ -194,11 +200,77 @@ api.interceptors.response.use(
   }
 );
 
-// API methods
-export const apiGet = (url, config = {}) => api.get(url, config);
-export const apiPost = (url, data = {}, config = {}) => api.post(url, data, config);
-export const apiPut = (url, data = {}, config = {}) => api.put(url, data, config);
-export const apiDelete = (url, config = {}) => api.delete(url, config);
-export const apiPatch = (url, data = {}, config = {}) => api.patch(url, data, config);
+// API methods with local device copy (IndexedDB) fallback & offline write queue
+function resolveStoreScope(config = {}) {
+  return config?.headers?.['x-store-id'] || getActiveStoreId() || 'global';
+}
+
+export const apiGet = async (url, config = {}) => {
+  const storeScope = resolveStoreScope(config);
+  const cacheKey = buildCacheKey(url, config, storeScope);
+  const useCache = typeof window !== 'undefined' && !config?.skipOfflineCache;
+
+  if (useCache && typeof navigator !== 'undefined' && !navigator.onLine) {
+    const cached = await getCachedResponse(cacheKey, { storeScope, url });
+    if (cached !== null) {
+      return cached;
+    }
+  }
+
+  try {
+    const data = await api.get(url, config);
+    if (useCache) {
+      saveCachedResponse(cacheKey, url, storeScope, data);
+    }
+    return data;
+  } catch (error) {
+    if (useCache && isNetworkOfflineError(error)) {
+      const cached = await getCachedResponse(cacheKey, { storeScope, url });
+      if (cached !== null) {
+        return cached;
+      }
+    }
+    throw error;
+  }
+};
+
+async function mutateReadOnlyGuard(method, url, data, config = {}) {
+  const isAuthCall = String(url).startsWith('/auth');
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine && !isAuthCall) {
+    throw {
+      message: 'You are in Offline Read-Only Mode. Connect to the internet to save changes.',
+      isOfflineReadOnly: true,
+      status: 0,
+      statusCode: 0,
+    };
+  }
+
+  try {
+    if (method === 'delete') {
+      return await api.delete(url, config);
+    }
+    return await api[method](url, data, config);
+  } catch (error) {
+    if (!isAuthCall && isNetworkOfflineError(error)) {
+      throw {
+        message: 'You are in Offline Read-Only Mode. Connect to the internet to save changes.',
+        isOfflineReadOnly: true,
+        status: 0,
+        statusCode: 0,
+      };
+    }
+    throw error;
+  }
+}
+
+export const apiPost = (url, data = {}, config = {}) =>
+  mutateReadOnlyGuard('post', url, data, config);
+export const apiPut = (url, data = {}, config = {}) =>
+  mutateReadOnlyGuard('put', url, data, config);
+export const apiDelete = (url, config = {}) =>
+  mutateReadOnlyGuard('delete', url, undefined, config);
+export const apiPatch = (url, data = {}, config = {}) =>
+  mutateReadOnlyGuard('patch', url, data, config);
 
 export default api;

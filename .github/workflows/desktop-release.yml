@@ -63,6 +63,8 @@ jobs:
             client/dist-electron/*.exe
             client/dist-electron/*.dmg
             client/dist-electron/*.AppImage
+            client/dist-electron/*.yml
+            client/dist-electron/*.blockmap
           if-no-files-found: error
 
   release:
@@ -105,6 +107,8 @@ jobs:
             client/dist-electron/*.exe
             client/dist-electron/*.dmg
             client/dist-electron/*.AppImage
+            client/dist-electron/*.yml
+            client/dist-electron/*.blockmap
 
       - name: Update website release manifest for Vercel
         working-directory: client

@@ -10,6 +10,8 @@ import { WorkspaceProvider } from "@/context/WorkspaceContext";
 import { StorePageProvider } from "@/features/store/context/storePageContext";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import SwipeToCloseToast from "@/components/SwipeToCloseToast";
+import OfflineSyncBanner from "@/components/OfflineSyncBanner";
+import DesktopUpdateBanner from "@/components/DesktopUpdateBanner";
 import { FloatingChatBot } from "@/features/aiDashboard/components";
 
 export default function Providers({ children }) {
@@ -45,6 +47,10 @@ export default function Providers({ children }) {
               </div>
               {/* Floating AI Chatbot & Voice Assistant Widget (hidden on full chat page) */}
               {!isDedicatedChatPage && <FloatingChatBot />}
+              {/* Offline / Cloud Sync Status Pill */}
+              <OfflineSyncBanner />
+              {/* In-App Desktop Auto-Update Banner */}
+              <DesktopUpdateBanner />
               {/* Toast Notifications */}
               <Toaster
                 position="bottom-right"
