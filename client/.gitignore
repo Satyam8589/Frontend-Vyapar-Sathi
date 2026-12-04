@@ -19,6 +19,8 @@
 
 # production
 /build
+!/build/icon.ico
+!/build/icon.png
 /dist-electron
 /desktop-releases/*.exe
 /desktop-releases/*.dmg
