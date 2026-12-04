@@ -119,6 +119,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add client/src/config/desktopReleases.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(desktop): publish ${{ steps.meta.outputs.tag }} download links [skip ci]"
+            git commit -m "chore(desktop): publish ${{ steps.meta.outputs.tag }} download links"
             git push
           fi
