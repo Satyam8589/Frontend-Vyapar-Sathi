@@ -4,7 +4,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX, Download } from 'lucide-react';
+import desktopReleases from '@/config/desktopReleases.json';
 
 const quickStats = [
   { label: 'Active Outlets', value: '1,200+' },
@@ -56,7 +57,20 @@ export default function Home() {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [isElectron, setIsElectron] = useState(false);
+  const [detectedOS, setDetectedOS] = useState('win');
   const videoRef = useRef(null);
+  const latestRelease = desktopReleases.find((r) => r.latest) || desktopReleases[0];
+
+  useEffect(() => {
+    setIsElectron(Boolean(typeof window !== 'undefined' && window.desktop?.isElectron));
+    if (typeof navigator !== 'undefined') {
+      const raw = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+      if (raw.includes('mac')) setDetectedOS('mac');
+      else if (raw.includes('linux') && !raw.includes('android')) setDetectedOS('linux');
+      else setDetectedOS('win');
+    }
+  }, []);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -150,6 +164,20 @@ export default function Home() {
                   Visit Stores Dashboard
                 </button>
               </div>
+              {!isElectron && latestRelease && (
+                <div className="mt-5 flex justify-center animate-fade-in-up [animation-delay:900ms]">
+                  <button
+                    onClick={() => router.push('/download')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-slate-800 text-xs md:text-sm font-bold shadow-sm backdrop-blur-md transition-all hover:scale-[1.02]"
+                  >
+                    <Download className="w-4 h-4 text-blue-600" />
+                    <span>
+                      Download Desktop App (v{latestRelease.version} &bull;{' '}
+                      {detectedOS === 'mac' ? 'macOS' : detectedOS === 'linux' ? 'Linux' : 'Windows .exe'})
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 animate-fade-in-up [animation-delay:950ms]">

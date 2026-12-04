@@ -1,7 +1,10 @@
 {
   "name": "client",
   "version": "0.1.0",
+  "description": "Vyapar Sathi Desktop Application",
+  "author": "Vyapar Sathi",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,7 +12,16 @@
     "lint": "eslint",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "desktop:dev": "concurrently -k \"npm run dev\" \"wait-on http://localhost:3000 && electron . --dev\"",
+    "desktop:prepare": "npm run build && node scripts/prepare-electron.mjs",
+    "desktop:start": "npm run desktop:prepare && electron .",
+    "desktop:build": "npm run desktop:prepare && electron-builder",
+    "desktop:build:win": "npm run desktop:prepare && electron-builder --win",
+    "desktop:build:mac": "npm run desktop:prepare && electron-builder --mac",
+    "desktop:build:linux": "npm run desktop:prepare && electron-builder --linux",
+    "desktop:publish": "node scripts/publish-desktop-release.mjs",
+    "desktop:icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@pusher/push-notifications-web": "^1.1.0",
@@ -45,11 +57,60 @@
     "@testing-library/react": "^16.3.2",
     "autoprefixer": "^10.4.24",
     "babel-plugin-react-compiler": "1.0.0",
+    "concurrently": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^4.1.1",
     "eslint-config-next": "^0.2.4",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
     "postcss": "^8.5.6",
-    "tailwindcss": "^3.4.1"
+    "tailwindcss": "^3.4.1",
+    "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "com.vyaparsathi.desktop",
+    "productName": "Vyapar Sathi",
+    "icon": "build/icon.png",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "standalone",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".next/standalone/node_modules",
+        "to": "standalone/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "Vyapar-Sathi-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "artifactName": "Vyapar-Sathi-${version}.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "artifactName": "Vyapar-Sathi-${version}.${ext}"
+    }
   }
 }

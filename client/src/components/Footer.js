@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Footer() {
   return (
@@ -28,15 +29,30 @@ export default function Footer() {
         {[
           {
             title: "The Suite",
-            links: ["Dashboard", "Intelligence", "Security", "Compliance"],
+            links: [
+              { label: "Dashboard", href: "/storeDashboard" },
+              { label: "Intelligence", href: "/features" },
+              { label: "Desktop App (.exe)", href: "/download" },
+              { label: "Docs", href: "/documents" },
+            ],
           },
           {
             title: "Merchant House",
-            links: ["Support", "Liaison", "Merchant Network", "Contact"],
+            links: [
+              { label: "Support", href: "#" },
+              { label: "Liaison", href: "#" },
+              { label: "Merchant Network", href: "#" },
+              { label: "Contact", href: "#" },
+            ],
           },
           {
             title: "Protocols",
-            links: ["Privacy", "Sovereignty", "Terms", "Data Ethics"],
+            links: [
+              { label: "Privacy", href: "#" },
+              { label: "Sovereignty", href: "#" },
+              { label: "Terms", href: "#" },
+              { label: "Data Ethics", href: "#" },
+            ],
           },
         ].map((col, i) => (
           <div key={i} className="space-y-6 md:space-y-8">
@@ -45,10 +61,16 @@ export default function Footer() {
             </h4>
             <ul className="space-y-3 md:space-y-4 text-xs font-bold uppercase tracking-widest text-slate-400">
               {col.links.map((link) => (
-                <li key={link}>
-                  <a href="#" className="hover:text-white transition-colors">
-                    {link}
-                  </a>
+                <li key={link.label}>
+                  {link.href === "#" ? (
+                    <a href="#" className="hover:text-white transition-colors">
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link href={link.href} className="hover:text-white transition-colors">
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,0 +1,124 @@
+name: Build & Release Desktop App
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Release notes shown on the /download page"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build desktop installer
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_AI_URL: ${{ secrets.NEXT_PUBLIC_AI_URL }}
+          NEXT_PUBLIC_AI_WS_URL: ${{ secrets.NEXT_PUBLIC_AI_WS_URL }}
+          NEXT_PUBLIC_API_KEY: ${{ secrets.NEXT_PUBLIC_API_KEY }}
+          NEXT_PUBLIC_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_AUTH_DOMAIN }}
+          NEXT_PUBLIC_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_PROJECT_ID }}
+          NEXT_PUBLIC_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_STORAGE_BUCKET }}
+          NEXT_PUBLIC_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_APP_ID: ${{ secrets.NEXT_PUBLIC_APP_ID }}
+          NEXT_PUBLIC_MEASUREMENT_ID: ${{ secrets.NEXT_PUBLIC_MEASUREMENT_ID }}
+        run: npm run desktop:build
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            client/dist-electron/*.exe
+            client/dist-electron/*.dmg
+            client/dist-electron/*.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release & Update Website
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: client/dist-electron
+          merge-multiple: true
+
+      - name: Read app version
+        id: meta
+        working-directory: client
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Vyapar Sathi Desktop ${{ steps.meta.outputs.tag }}
+          body: ${{ github.event.inputs.release_notes || format('Automated multi-platform desktop build for {0}.', steps.meta.outputs.tag) }}
+          files: |
+            client/dist-electron/*.exe
+            client/dist-electron/*.dmg
+            client/dist-electron/*.AppImage
+
+      - name: Update website release manifest for Vercel
+        working-directory: client
+        run: |
+          node scripts/publish-desktop-release.mjs \
+            --base-url="https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}" \
+            "${{ github.event.inputs.release_notes }}"
+
+      - name: Commit updated desktopReleases.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/src/config/desktopReleases.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(desktop): publish ${{ steps.meta.outputs.tag }} download links [skip ci]"
+            git push
+          fi

@@ -1,0 +1,31 @@
+[
+  {
+    "version": "0.1.0",
+    "releasedAt": "2026-12-04",
+    "notes": "Windows desktop release with custom Vyapar Sathi app icon, startup splash screen, offline billing, and Google OAuth support.",
+    "latest": true,
+    "platforms": {
+      "win": {
+        "available": true,
+        "fileName": "Vyapar-Sathi-Setup-0.1.0.exe",
+        "downloadUrl": "/api/desktop-download/Vyapar-Sathi-Setup-0.1.0.exe",
+        "sizeLabel": "205.2 MB",
+        "arch": "Windows 10 / 11 (64-bit)"
+      },
+      "mac": {
+        "available": false,
+        "fileName": "Vyapar-Sathi-0.1.0.dmg",
+        "downloadUrl": "/api/desktop-download/Vyapar-Sathi-0.1.0.dmg",
+        "sizeLabel": "Build on macOS",
+        "arch": "macOS (Universal / Apple Silicon & Intel)"
+      },
+      "linux": {
+        "available": false,
+        "fileName": "Vyapar-Sathi-0.1.0.AppImage",
+        "downloadUrl": "/api/desktop-download/Vyapar-Sathi-0.1.0.AppImage",
+        "sizeLabel": "Build on Linux",
+        "arch": "Linux (x86_64 AppImage)"
+      }
+    }
+  }
+]

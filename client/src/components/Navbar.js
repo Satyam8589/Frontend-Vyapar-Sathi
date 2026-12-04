@@ -59,6 +59,12 @@ const NAV_ITEMS_PUBLIC = [
     href: "/documents",
     icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
   },
+  {
+    label: "Desktop App",
+    href: "/download",
+    desktopHidden: true,
+    icon: "M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+  },
 ];
 
 const getUserInitials = (displayName) => {
@@ -78,11 +84,16 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [emailExpanded, setEmailExpanded] = useState(false);
+  const [isElectron, setIsElectron] = useState(false);
   const [loaderMessage, setLoaderMessage] = useState("");
   const loaderTimerRef = useRef(null);
   const profileMenuRef = useRef(null);
   const { isAuthenticated, isLoading, isSubmitting, logout, user } = useAuth();
   const { isStorePage, toggleStoreSidebar } = useStorePageContext();
+
+  useEffect(() => {
+    setIsElectron(Boolean(typeof window !== "undefined" && window.desktop?.isElectron));
+  }, []);
 
   const isMarketingPage =
     pathname === "/" ||
@@ -90,18 +101,22 @@ export default function Navbar() {
     pathname === "/pricing" ||
     pathname === "/about" ||
     pathname === "/features" ||
-    pathname === "/documents";
+    pathname === "/documents" ||
+    pathname === "/download";
 
   // Dynamic navigation items based on auth state and current page location
   const navItems = useMemo(() => {
-    // 1. Non-logged-in visitors: Home, Features, Pricing, About, Docs
+    const filterDesktop = (items) =>
+      isElectron ? items.filter((item) => !item.desktopHidden) : items;
+
+    // 1. Non-logged-in visitors: Home, Features, Pricing, About, Docs, Desktop App
     if (!isAuthenticated) {
-      return NAV_ITEMS_PUBLIC;
+      return filterDesktop(NAV_ITEMS_PUBLIC);
     }
 
     // 2. Logged-in user on marketing pages: show marketing links along with Dashboard & Samvad
     if (isMarketingPage) {
-      return [
+      return filterDesktop([
         {
           label: "Home",
           href: "/",
@@ -138,12 +153,18 @@ export default function Navbar() {
           href: "/documents",
           icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
         },
-      ];
+        {
+          label: "Desktop App",
+          href: "/download",
+          desktopHidden: true,
+          icon: "M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+        },
+      ]);
     }
 
     // 3. Logged-in user on app pages: Dashboard, Samvad (Copilot), Settings
     return NAV_ITEMS_LOGGED_IN;
-  }, [isAuthenticated, isMarketingPage]);
+  }, [isAuthenticated, isMarketingPage, isElectron]);
 
   const getTranslatedLabel = (label) => {
     switch (label) {
